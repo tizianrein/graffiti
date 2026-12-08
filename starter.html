@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>AR starter</title>
+
+<!-- 1. WebXR for iPhone and iPad. Put the script tag of your own Launch project here. -->
+<script src="https://launchar.app/sdk/v1?key=HneyNoG7lU88HTf93C4jvRpJ4TK9buYZ&redirect=true"></script>
+
+<!-- three.js draws the picture. -->
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" } }
+</script>
+
+<style>
+  body { margin: 0; background: #fff; font-family: "Times New Roman", Times, serif; font-size: 20px; text-align: center; }
+  body.ar { background: transparent; }            /* in AR the camera picture lies behind the page */
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
+  #start { position: fixed; z-index: 1; left: 50%; top: 45%; transform: translate(-50%, -50%); font: inherit; padding: 8px 22px; background: #fff; border: 1px solid #000; }
+  body.ar #start { display: none; }
+  #ui { position: fixed; z-index: 1; left: 0; right: 0; top: 0; padding: 14px; }
+  #say { display: inline-block; margin: 0; padding: 5px 12px; background: #fff; border: 1px solid #000; }
+</style>
+</head>
+<body>
+
+<button id="start">start AR</button>
+
+<!-- Ordinary HTML that stays on screen in AR. It has to be a direct child of body. -->
+<div id="ui"><p id="say">A ring shows where you point. Tap to put a cube there.</p></div>
+
+<script type="module">
+import * as THREE from 'three';
+
+// 2. A scene, a camera and a renderer that can do XR. All lengths are metres.
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera();
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(window.devicePixelRatio);
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.xr.enabled = true;
+document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x888888, 3));
+
+// A ring that lies on the surface the phone points at.
+const ring = new THREE.Mesh(
+  new THREE.RingGeometry(0.05, 0.065, 40).rotateX(-Math.PI / 2),
+  new THREE.MeshBasicMaterial({ color: 0xffffff })
+);
+ring.matrixAutoUpdate = false;
+ring.visible = false;
+scene.add(ring);
+
+let hitSource = null;
+
+// 3. Start AR. The request has to come from a tap.
+document.getElementById('start').onclick = async () => {
+  const session = await navigator.xr.requestSession('immersive-ar', {
+    requiredFeatures: ['local', 'hit-test'],
+    optionalFeatures: ['dom-overlay'],
+    domOverlay: { root: document.getElementById('ui') }
+  });
+  renderer.xr.setReferenceSpaceType('local');
+  await renderer.xr.setSession(session);
+  document.body.classList.add('ar');
+
+  // Ask for hits along the ray that leaves the middle of the screen.
+  const viewer = await session.requestReferenceSpace('viewer');
+  hitSource = await session.requestHitTestSource({ space: viewer });
+
+  session.addEventListener('select', tap);        // 5. a tap on the screen arrives as "select"
+  session.addEventListener('end', () => {
+    hitSource = null; ring.visible = false;
+    document.body.classList.remove('ar');
+  });
+};
+
+// 4. Every frame: where does that ray meet a real surface?
+renderer.setAnimationLoop((time, frame) => {
+  if (frame && hitSource) {
+    const hits = frame.getHitTestResults(hitSource);
+    const pose = hits.length ? hits[0].getPose(renderer.xr.getReferenceSpace()) : null;
+    ring.visible = !!pose;
+    if (pose) ring.matrix.fromArray(pose.transform.matrix);     // place and turn of the hit
+  }
+  renderer.render(scene, camera);
+});
+
+// 5. What a tap does. This is the place for your own idea.
+function tap() {
+  if (!ring.visible) return;
+  const cube = new THREE.Mesh(
+    new THREE.BoxGeometry(0.1, 0.1, 0.1),
+    new THREE.MeshStandardMaterial({ color: 0xd3261c })
+  );
+  cube.applyMatrix4(ring.matrix);     // sits where the ring is, turned like the surface
+  cube.translateY(0.05);              // y points out of the surface: lift it by half its height
+  scene.add(cube);
+}
+</script>
+</body>
+</html>

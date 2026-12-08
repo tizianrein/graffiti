@@ -76,8 +76,8 @@
 
 <div id="front">
   <h1>graffiti</h1>
-  <p>Spray paint on a real wall. Point the phone at the wall, fix it with a tap, then paint with a finger on the screen. The closer you stand, the finer the line.</p>
-  <button id="start" hidden>start</button>
+  <p>Spray paint on a real wall. Point the phone at the wall and paint with a finger on the screen. The closer you stand, the finer the line.</p>
+  <button id="start" hidden>tap to start</button>
   <button id="open" hidden>open in the AR viewer</button>
   <p id="note">Looking for AR.</p>
 </div>
@@ -124,7 +124,7 @@ const html = document.documentElement;
 let renderer, scene, camera, reticle;
 let session = null, hitSource = null, overlay = false;
 let walls = [], wall = null;         // all fixed walls, and the one being painted
-let aiming = true, wantFix = false, hitAt = 0, hitKind = '';
+let aiming = true, tapped = false, hitAt = 0, hitKind = '', asked = false;
 let colour = 0, cap = 1;
 let finger = null;                   // { x, y } on screen while a finger paints, from -1 to 1
 let hand = null, handFrames = 0, padSeen = false;   // for devices without page elements in AR
@@ -147,10 +147,12 @@ async function look() {
   $('note').textContent = ok ? ''
     : !$('open').hidden ? 'On an iPhone or iPad the page opens in the Variant Launch viewer.'
     : 'This needs AR: open the page on an iPhone, an iPad or an Android phone.';
+  // Go straight into AR where the device lets a page do that without a tap. Most ask for the tap.
+  if (ok && !asked) { asked = true; start(true); }
 }
 window.addEventListener('launch-known', look);
-$('open').onclick = () => { try { window.VLaunch.launch(); } catch (err) {} };
-$('start').onclick = start;
+$('open').onclick = e => { e.stopPropagation(); try { window.VLaunch.launch(); } catch (err) {} };
+$('front').onclick = () => { if (!$('start').hidden) start(false); };
 
 
 // ---------- AR ----------
@@ -186,19 +188,22 @@ function build() {
   renderer.setAnimationLoop(tick);
 }
 
-async function start() {
+async function start(unasked) {
   if (session) return;
   if (!renderer) build();
+  let made;
   try {
-    session = await navigator.xr.requestSession('immersive-ar', {
+    made = await navigator.xr.requestSession('immersive-ar', {
       requiredFeatures: ['local', 'hit-test'],
       optionalFeatures: ['dom-overlay', 'anchors'],
       domOverlay: { root: $('ar') }
     });
   } catch (err) {
-    $('note').textContent = 'AR did not start: ' + (err && err.message ? err.message : err);
+    if (!unasked && !session) $('note').textContent = 'AR did not start: ' + (err && err.message ? err.message : err);
     return;
   }
+  if (session) { try { made.end(); } catch (err) {} return; }
+  session = made;
   session.addEventListener('end', ended);
   session.addEventListener('selectstart', e => { hand = e.inputSource; handFrames = 0; });
   session.addEventListener('selectend', () => { hand = null; if (!padSeen) lift(); });
@@ -206,7 +211,7 @@ async function start() {
   await renderer.xr.setSession(session);
   overlay = !!session.domOverlayState;
   html.classList.add('ar');
-  aiming = true; wantFix = false; hitSource = null;
+  aiming = true; hitSource = null;
   say('Look at the wall and move the phone slowly.');
   try {
     const viewer = await session.requestReferenceSpace('viewer');
@@ -264,18 +269,18 @@ function aim(frame, space, pose) {
     const kind = Math.abs(hp.transform.matrix[5]) < 0.35 ? 'wall' : 'floor';
     if (kind !== hitKind) {
       hitKind = kind;
-      say(kind === 'wall' ? 'Wall found. Tap to fix it.' : 'This is a floor or a table. Tap to paint here, or look at a wall.');
+      say(kind === 'wall' ? 'Wall found. Paint with a finger.' : 'This is a floor or a table. Paint here, or look at a wall.');
     }
-    if (wantFix || (hand && !padSeen && ++handFrames > 2)) {
+    // The first touch fixes the surface, and the same touch already paints.
+    if (finger || tapped || (hand && !padSeen && ++handFrames > 2)) {
       eye.setFromMatrixPosition(M.fromArray(pose.transform.matrix));
       fix(hp, hits[0]);
-      hand = null;
     }
   } else if (time() - hitAt > 600) {
     reticle.visible = false;
     if (hitKind !== '') { hitKind = ''; say('Look at the wall and move the phone slowly.'); }
   }
-  wantFix = false;
+  tapped = false;
 }
 
 // A wall is a flat frame: x to the right, y up, z out of the wall.
@@ -307,8 +312,7 @@ function fix(hp, hit) {
     try { hit.createAnchor().then(an => { w.anchor = an; }, () => {}); } catch (err) {}
   }
   aiming = false; reticle.visible = false; hitKind = '';
-  say('Paint with a finger.');
-  setTimeout(() => { if (!aiming) say(''); }, 2500);
+  say('');
 }
 
 function drop(w) {
@@ -490,8 +494,7 @@ $('pad').addEventListener('pointerdown', e => {
   padSeen = true; hand = null;
   down = e.pointerId;
   try { $('pad').setPointerCapture(e.pointerId); } catch (err) {}
-  if (aiming) { if (time() - hitAt < 600) wantFix = true; return; }
-  finger = where(e);
+  finger = where(e); tapped = aiming;
 });
 $('pad').addEventListener('pointermove', e => {
   if (e.pointerId !== down || !finger) return;
