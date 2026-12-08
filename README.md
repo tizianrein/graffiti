@@ -4,9 +4,12 @@ How to make a web page that puts things into the room around you, on an iPhone, 
 The example here is a spray can for real walls. The can is only the example: the aim is that you build something of your own the same way.
 
 <p>
-  <img src="docs/paint.gif" width="280" alt="A wall is found, then painted with a finger">
-  <img src="docs/walk.gif" width="280" alt="The paint stays on the wall while walking along it">
+  <img src="docs/paint.gif" width="32%" alt="A wall is found, then painted with a finger">
+  <img src="docs/walk.gif" width="32%" alt="Walking along the wall and painting more">
+  <img src="docs/smile.gif" width="32%" alt="A detail on a poster, then the whole wall from the side">
 </p>
+
+Finding the wall and painting. Walking along it and painting more. A detail, then the whole wall from the side: the paint stays where it is.
 
 The example, recorded on an iPhone: <https://tizianrein.github.io/graffiti/>
 
