@@ -1,7 +1,7 @@
 # AR in the browser: an example to build from
 
 How to make a web page that puts things into the room around you, on an iPhone, an iPad or an Android phone, with nothing to install.
-The example here is a spray can for real walls. The can is only the example: the aim is that you build something of your own the same way.
+The example here is a spray can for real walls.
 
 <p>
   <img src="docs/paint.gif" width="32%" alt="A wall is found, then painted with a finger">
