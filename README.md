@@ -9,9 +9,7 @@ The example here is a spray can for real walls. The can is only the example: the
   <img src="docs/smile.gif" width="32%" alt="A detail on a poster, then the whole wall from the side">
 </p>
 
-Finding the wall and painting. Walking along it and painting more. A detail, then the whole wall from the side: the paint stays where it is.
-
-The example, recorded on an iPhone: <https://tizianrein.github.io/graffiti/>
+Example: <https://tizianrein.github.io/graffiti/>
 
 ## What it is made of
 
