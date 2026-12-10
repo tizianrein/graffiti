@@ -20,7 +20,6 @@ Example: <https://tizianrein.github.io/graffiti/>
 | three.js | Draws 3D things into the camera picture. | Loaded from a CDN by one line. |
 | GitHub Pages | Serves the page over `https`, which AR needs. | Free for public repositories. |
 
-There is no build step and nothing to install. A page is one HTML file.
 
 ## 1. Get the starter running
 
