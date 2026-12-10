@@ -82,7 +82,7 @@ Change step 5 first, and keep the rest until it gets in your way.
 
 The work loop: edit, commit, push, wait about a minute for Pages, reload on the phone.
 
-## What goes wrong
+## Common Problems
 
 - **Nothing starts.** AR needs `https`. A file opened from disk will not do, and the request has to come from a tap.
 - **The key does not work.** The exact host has to be authorised, `yourname.github.io`, not `github.io`.
@@ -112,7 +112,7 @@ The paint lives in square pieces of wall, 0.64 m wide with 512 pixels a side. A 
 
 <img src="docs/cone.svg" width="720" alt="Animation: the further the phone is from the wall, the wider and fainter the spray">
 
-Its limits: the paint is gone when the session ends, and nothing hides it, so it shows through things that stand in front of the wall.
+Limits: the paint is gone when the session ends, and nothing hides it, so it shows through things that stand in front of the wall.
 
 ## Further reading
 
@@ -120,9 +120,3 @@ Its limits: the paint is gone when the session ends, and nothing hides it, so it
 - [WebXR samples](https://immersive-web.github.io/webxr-samples/) of the Immersive Web group
 - [three.js WebXRManager](https://threejs.org/docs/#api/en/renderers/webxr/WebXRManager)
 - [Variant Launch docs](https://launch.variant3d.com/docs) and their [examples](https://github.com/Variant3d/launch-examples)
-
-## State
-
-8 Dec 2026. The spray can works on an iPhone through the Launch viewer; the clips above show it. The clips are from the first build,
-where a tap fixed the wall before painting. Since then the first touch does both and the page tries to go into AR without a tap;
-these two changes and `starter.html` have so far only run in desktop Chrome with a WebXR emulator (IWER). Android has not been tried.
